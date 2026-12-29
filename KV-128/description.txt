@@ -70,4 +70,7 @@ A shell that pierces the armour with enough to spare destroys the target in one 
 [*]Metal and wood textures: ambientCG.com (CC0)
 [/list]
 
+[h1]Source code[/h1]
+The code of this addon is available on GitHub: [url=https://github.com/iggiwPL/vibe-coded-gmod-addons/tree/main/KV-128]iggiwPL/vibe-coded-gmod-addons[/url]
+
 Found a bug? Describe it in the comments and paste the error from the console if there is one.
