@@ -1,9 +1,0 @@
-"VertexLitGeneric"
-{
-	"$basetexture" "models/kv128/kv128_tank"
-	"$bumpmap" "models/kv128/kv128_tank_normal"
-	"$phong" "1"
-	"$phongexponent" "14"
-	"$phongboost" "1.2"
-	"$phongfresnelranges" "[0.3 0.6 1]"
-}
