@@ -1,6 +1,6 @@
 # KV-128: KV-1 tank with a 128 mm gun, a Garry's Mod addon
 
-Project documentation and context for Claude. As of 2026-12-30.
+Project documentation and context for Claude. As of 2026-12-31.
 
 ## Goal and status
 
@@ -39,7 +39,7 @@ A fictional tank: a KV-1 with a long 128 mm barrel modelled on the German 12.8 c
 
 The user had the old `KV-1 Tank (...).blend` copies deleted. The version with separate, editable materials also went to the Recycle Bin, so changing the shades means editing the PNGs or recreating the materials.
 
-The addon is on the Steam Workshop (3866111558, published by the user on 2026-12-29), and the game loads it from there. On 2026-12-30 the installed Workshop copy was still the first version, without the level change fix and the NPC targeting; `addon/` and `kv128.gma` have both. The former `release/kv128/` was only a copy of `addon/` and was deleted with the user's consent. The junction `GarrysMod\garrysmod\addons\kv128` → `addon\` no longer exists, so changes in the project reach the game only through a Workshop update or a new junction. Removing a junction does not remove the project, as long as only the junction itself is removed.
+The addon is on the Steam Workshop (3866111558, published by the user on 2026-12-29), and the game loads it from there. The Workshop copy of 2026-12-30 (18:14) has the level change fix and the NPC targeting, but not the ramming; `addon/` and `kv128.gma` have it. The former `release/kv128/` was only a copy of `addon/` and was deleted with the user's consent. The junction `GarrysMod\garrysmod\addons\kv128` → `addon\` no longer exists, so changes in the project reach the game only through a Workshop update or a new junction. Removing a junction does not remove the project, as long as only the junction itself is removed.
 
 ## Building
 
@@ -88,6 +88,7 @@ Everything shared is in the global `KV128` table. Names of classes, hooks, sound
 | `kv128/sv_armor.lua` | Recognising the vehicle and the plate that was hit |
 | `kv128/sv_penetration.lua` | Penetration, ricochet, amount of damage |
 | `kv128/sv_incoming.lua` | simfphys and LVS shells hitting the KV-128 |
+| `kv128/sv_push.lua` | Moves people out of solid parts; used by the cage and by ramming |
 | `kv128/sv_cage.lua` | Adds the cage to the tank and the wreck |
 | `kv128/cl_hud.lua` | HUD: status panel, key hints |
 | `kv128/cl_hud_reticle.lua` | Crosshair, gun sight, circle at the point of impact |
@@ -96,7 +97,7 @@ Everything shared is in the global `KV128` table. Names of classes, hooks, sound
 | `kv128/cl_blasts.lua` | Groups of particles: thrown-up earth, dust wave, spark shower; **ground colours** |
 | `kv128/cl_tracers.lua` | Drawing the tracers of the shell and the machine guns |
 | other `kv128/cl_*.lua` | Keys, camera, track proxy |
-| `entities/kv128_tank/` | The tank: `sv_drive`, `sv_seats`, `sv_weapons`, `sv_damage`, `sv_targeting` (NPCs attack the crew), `cl_animation`, `cl_sounds`, `cl_effects` |
+| `entities/kv128_tank/` | The tank: `sv_drive`, `sv_seats`, `sv_weapons`, `sv_damage`, `sv_targeting` (NPCs attack the crew), `sv_ramming` (running over NPCs), `cl_animation`, `cl_sounds`, `cl_effects` |
 | `entities/kv128_shell/` | 128 mm shell: `init` (flight, hits, damage), `cl_init` (tracer, impact message) |
 | `entities/kv128_cage.lua` | Invisible collision of the cage: turns with the turret and pushes players away |
 | `entities/kv128_wreck.lua` | Burning wreck, disappears after 60 s |
@@ -112,7 +113,7 @@ Everything shared is in the global `KV128` table. Names of classes, hooks, sound
 - **Machine-gun tracers:** the server computes the hit and sends one `kv128_mg_shot` effect per shot (tank, machine-gun number, hit point). The client works out the muzzle itself from what is visible on screen (`KV128.GetMuzzle(tank, gun, tank.Aim)`), so the flash and the tracer always start at the barrel, also on the move. Every third round is a tracer, counted separately for each machine gun (`TracerEvery`).
 - **Seats:** invisible `prop_vehicle_prisoner_pod` entities attached to the tank. The crew is hidden and invulnerable as long as the tank exists, and dies with it.
 
-- **Cage:** shells, aiming, the physgun, tools and vehicles pass through it as before. A player hit by the turning cage is moved outside by the shortest way by `PushPlayersOut`, so as not to get stuck. The body ends just below the turret roof, because only the tank itself carries people standing on it.
+- **Cage:** shells, aiming, the physgun, tools and vehicles pass through it as before. A player hit by the turning cage is moved outside by the shortest way by `PushPlayersOut` (with `sv_push.lua`), so as not to get stuck. The body ends just below the turret roof, because only the tank itself carries people standing on it.
 
 ### NPCs attack the tank
 
@@ -124,6 +125,16 @@ The user's wish, 2026-12-30. Before, only the Hunter Chopper noticed the tank, b
 The enemy is the player, not the tank, so friendly NPCs, `notarget` and `ai_ignoreplayers` work as on foot. Armour is unchanged: bullets do nothing, RPGs and other explosions do damage.
 
 Tried and rejected: a tank with `FL_OBJECT` (NPCs do not react), an `npc_bullseye` on the roof (RPGs miss the tank), `ENT:TestCollision` with `EnableCustomCollisions` (see the pitfalls).
+
+### Ramming
+
+The user's wish, 2026-12-31. The engine only hurts an NPC at the moment of impact: at half speed a Combine soldier lost 10 of 50 health and then stood inside the hull. `sv_ramming.lua` checks every tick which NPCs the moving hull is about to touch.
+
+- Damage = speed towards the victim (380 at full speed), again every 0.5 s while the tank keeps pushing; nothing below 30 units/s. Values: `Ramming` in `sh_config.lua`. A tank that brushes past hurts nobody.
+- Whoever survives is pushed out of the way, so nobody passes through the tank. `START_GAP` does the same at a standstill; without it somebody standing right at the hull (Antlion Guard) kept the tank from starting.
+- Friendly NPCs are hurt too, but important characters (`CLASS_PLAYER_ALLY_VITAL`: Alyx and others) are only pushed, because their death can end the campaign and the game protected them from this before.
+- The driver gets the credit, without a driver the tank.
+- Left to the engine as before: players, NPCs that are physics objects (manhack, floor turret), and the Strider and aircraft. A Strider stops the tank.
 
 ### HUD
 
@@ -231,6 +242,7 @@ All sounds are recordings from Freesound under the **Creative Commons 0** licenc
 - The duplicator copies the Lua fields of an entity, so a copy had the original's seats in `Seats`. `ENT:PostEntityPaste` clears this; new state fields must be added there.
 - **Level changes in a campaign (HL2) and loaded saves** (fixed 2026-12-30): the engine keeps the tank, seats, cage, crew, Lua fields and NetworkVars, but not `SetNWInt` values, `DeleteOnRemove` links, timers and the motion controller, and `CurTime()` starts again at zero. `ENT:OnRestore` → `FinishRestore` repairs this; new state with points in time belongs in `ENT:ResetState`. Before the fix the driver had no HUD, camera or gun control on the new map.
 - **The crash at a level change is not ours** (found 2026-12-30): "[RDV] Library (v2)" (Workshop 2696785946) marks the player in `ply.RDVReadyForNetworking`, the game carries the mark to the next map, and the library then calls `ply:Kick()`. `kickid` on the only player of a single-player game crashes `engine.dll`. It happens on foot too. The remedy is to disable the library while playing a campaign; "[RDV] NPC Relationship Manager" (2904126839) uses it. A small separate addon that clears the mark was offered to the user, but not made. It does not belong in the tank.
+- Killing a Hunter with `DMG_VEHICLE` makes the game spin the vehicle by 180° (its reaction to cars in Episode Two). That is why ramming uses `DMG_CLUB`. `DMG_CRUSH` is refused by Alyx, vortigaunts and the Antlion Guard when it comes from the player.
 - `EnableCustomCollisions` on the tank makes every trace of the **client** miss it (aiming, physgun, context menu, prediction), even if `ENT:TestCollision` returns `true`. `EnableCustomCollisions(false)` does not undo it, so compare with a tank that never had it.
 - `SetNoDraw` on an entity with collision turns off sending it to the client, and the player then "jumps" at the wall. The cage has an empty `ENT:Draw` instead.
 - `EyePos()` outside of rendering returns a wrong point. In `Think` use `KV128.IsNearPlayer()`.
@@ -262,6 +274,8 @@ After the code was reorganised and commented (2026-12-29), the code without comm
 The level change was checked on 2026-12-30 from `d1_canals_07` to `d1_canals_08`, with the driver in the tank, a wreck and a flying shell next to it and all times moved 500 s ahead: in a clean game, and with the Workshop once the mark of the RDV library was removed. Driving, all guns of the first two seats, changing the shell and seats, HUD, leaving, entering and removing worked. With the mark the game crashed in the tank and on foot. Loading a saved game was not checked: `load` is blocked for Lua, and with `+load` at the start the game crashes in `vphysics.dll` even without a tank. Such tests must back up `garrysmod\save`, because the game overwrites the user's autosaves.
 
 NPCs attacking the tank were checked on 2026-12-30 in clean games: Combine soldiers with three weapons, Metrocop, floor turret, Hunter, Strider, Gunship, Hunter Chopper, a hostile rebel with an RPG and Antlion Guard hit the tank, friendly citizens and Alyx did not shoot. Also all three seats from three sides, leaving, an empty tank, `notarget`, a copy, the level change and identical traces on server and client. The same NPCs from the driver's seat were repeated with the Workshop. Zombies, headcrabs, ordinary antlions and manhacks notice the crew, but their blows were not seen to reach the tank on `gm_flatgrass`.
+
+Ramming was checked on 2026-12-31 in clean games: 12 kinds of NPCs at about 45, 150 and 350 units/s and backwards, also with kept corpses, a group of 12, turning on the spot, brushing past, a wall behind the victim, a NextBot, a rolling tank without a driver, a standing tank with people next to it. No NPC on foot was ever inside the hull. The check takes about 0.2 ms per tick with 20 NPCs near. Also starting with an NPC right in front, after the level change, and at full speed with the Workshop. Place the victims on the ground, not relative to a tilted tank: one spawned under the ground slowed the tank to 45.
 
 The cage collision was checked on 2026-12-29 in a clean game and with the Workshop, also on the wreck and a copy of the tank.
 
@@ -303,6 +317,7 @@ Blender 5.3.1 from Steam. Before saving, check that the user does not have it op
 - Armour thicknesses are rounded, and estimated for modern tanks. simfphys has no separate turret armour.
 - Level changes: only one was tested (see "Testing"), but nothing in the fix depends on the map. The tank stays behind if it is outside the area the game takes objects from, and it may get stuck in narrow places of HL2 maps. An ordinary map change carries nothing over, so the tank has to be spawned again.
 - With the user's Workshop addons the game reports `CSave BLOCK SIZE OVERFLOW` and read errors from `saverestore.lua` at a level change, the read errors also on foot without a tank. Something may therefore arrive incomplete.
+- A living NPC wedged under the hull, e.g. standing in a ditch, slows the tank down. The engine does this without the ramming too; now most of them die quickly, but Alyx is protected and a Hunter still brakes the tank for a moment.
 - Ammunition is unlimited. The tank cannot be repaired.
 - The machine-gun and cannon sounds come from other weapons, because there are no genuine ones under CC0. They were chosen by spectrum and waveform, without listening.
 - The effects use particles and sprites built into Garry's Mod. They are not bundled with the addon.
