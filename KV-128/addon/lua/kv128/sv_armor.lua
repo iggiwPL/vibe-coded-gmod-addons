@@ -75,13 +75,20 @@ end
 
 -- Finding the vehicle -----------------------------------------------------------------------------
 
+--- LVS vehicle that a separate part (wheel, track, turret collision) reports its damage to, or nil.
+local function getLVSBase(ent)
+	local base = isfunction(ent.GetBase) and ent:GetBase()
+
+	return isentity(base) and IsValid(base) and base.LVS and base or nil
+end
+
 --- Vehicle an entity belongs to: turrets and other parts are usually parented to it.
 local function findVehicle(ent)
 	while IsValid(ent) do
 		local class = ent:GetClass()
 		if class == KV128.TankClass or class == SIMFPHYS_CLASS or COMBINE_DAMAGE_TYPES[class] or ent.LVS then return ent end
 
-		ent = ent:GetParent()
+		ent = getLVSBase(ent) or ent:GetParent()
 	end
 end
 
@@ -107,7 +114,7 @@ end
 --- Describes the vehicle that owns the entity, or returns nil if it is not a known vehicle.
 --[[ Fields of the result:
 	Entity: the vehicle, which is not always the entity that was hit.
-	IsLVS: set for LVS vehicles, which have no other fields, because they check their armour themselves.
+	IsLVS: set for LVS vehicles, which have no other fields, because they check their armour themselves (see sv_lvs.lua).
 	Profile, Forward: thickness of the plates and the direction the front one faces.
 	MaxHealth, DamageType: for the damage of a piercing hit.
 	HasFixedLoss: the game ignores the amount of damage, see ENT:DamageTarget of the shell.

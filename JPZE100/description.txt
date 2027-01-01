@@ -54,7 +54,7 @@ A shell that pierces the armour with enough to spare destroys the target in one 
 [h1]Fighting other tanks[/h1]
 [list]
 [*][b]simfphys:[/b] many tanks are recognised by name and get realistic armour. Their shells can bounce off this tank too, so angle your hull.
-[*][b]LVS:[/b] damage in both directions is supported, but it has not been tested with LVS itself yet. Please report any problems.
+[*][b]LVS:[/b] damage works in both directions and has been tested with about 30 LVS tanks, guns and cars. Please report any problems.
 [/list]
 
 [h1]Good to know[/h1]

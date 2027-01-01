@@ -23,6 +23,7 @@ local COMBINE_DAMAGE_TYPES = {
 	npc_strider = DMG_BLAST,
 }
 local SIMFPHYS_CLASS = "gmod_sent_vehicle_fphysics_base"
+local LVS_PREFIX = "lvs_" -- of all entity classes of LVS
 
 -- A plate counts as roof (or floor) when its normal points up or down by at least this much, as a cosine.
 -- The front plate of a modern tank lies almost flat, so it is only a roof when hit from above or below.
@@ -76,13 +77,22 @@ end
 
 -- Finding the vehicle -----------------------------------------------------------------------------
 
---- Vehicle an entity belongs to: turrets and other parts are usually parented to it.
+--- What an entity is attached to. Turrets and other parts are usually parented to their vehicle.
+-- LVS holds its turrets, tracks and wheels with constraints instead. They know the vehicle as their base.
+local function getHolder(ent)
+	local parent = ent:GetParent()
+	local isLVSPart = string.StartWith(ent:GetClass(), LVS_PREFIX) and isfunction(ent.GetBase)
+
+	return not IsValid(parent) and isLVSPart and ent:GetBase() or parent
+end
+
+--- Vehicle an entity is or belongs to, or nil.
 local function findVehicle(ent)
 	while IsValid(ent) do
 		local class = ent:GetClass()
 		if class == JPZE100.TankClass or class == SIMFPHYS_CLASS or COMBINE_DAMAGE_TYPES[class] or ent.LVS then return ent end
 
-		ent = ent:GetParent()
+		ent = getHolder(ent)
 	end
 end
 
@@ -98,6 +108,12 @@ function JPZE100.FindLVSVehicle(ent)
 	local vehicle = findVehicle(ent)
 
 	return vehicle and vehicle.LVS and vehicle or nil
+end
+
+--- The entity that has to take the damage of a hit on an LVS vehicle.
+-- A turret, track or wheel passes it on to the hull itself, in the way LVS wants it for this part.
+function JPZE100.GetLVSPart(ent, vehicle)
+	return isfunction(ent.GetBase) and ent or vehicle
 end
 
 --- Whether only DMG_AIRBOAT can hurt the entity.

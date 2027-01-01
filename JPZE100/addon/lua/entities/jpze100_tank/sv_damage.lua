@@ -9,16 +9,29 @@ local HARMLESS = bit.bor(DMG_CRUSH, DMG_FALL, DMG_DROWN, DMG_POISON, DMG_NERVEGA
 
 -- Hits --------------------------------------------------------------------------------------------
 
+--- Share of an explosion of a simfphys or LVS vehicle that gets through the armour.
+-- LVS deals one explosion twice in the same tick, as a blast and as fragments. Only the stronger of them counts.
+function ENT:GetVehicleBlastDamage(dmginfo)
+	local damage = dmginfo:GetDamage()
+	if damage < Armor.VehicleBlastThreshold then return 0 end
+
+	damage = damage * Armor.VehicleBlastShare
+
+	local now, source, last = CurTime(), dmginfo:GetInflictor(), self.LastBlast
+	local counted = last and last.Time == now and last.Source == source and last.Damage or 0
+	self.LastBlast = { Time = now, Source = source, Damage = math.max(damage, counted) }
+
+	return math.max(damage - counted, 0)
+end
+
 --- Damage that is left after the armour.
-local function getEffectiveDamage(dmginfo)
+function ENT:GetEffectiveDamage(dmginfo)
 	local damage = dmginfo:GetDamage()
 
 	if dmginfo:IsDamageType(HARMLESS) then return 0 end
 	if dmginfo:IsDamageType(SMALL_ARMS) and damage < Armor.BulletThreshold then return 0 end
 
-	if JPZE100.IsVehicleBlast(dmginfo) then
-		return damage < Armor.VehicleBlastThreshold and 0 or damage * Armor.VehicleBlastShare
-	end
+	if JPZE100.IsVehicleBlast(dmginfo) then return self:GetVehicleBlastDamage(dmginfo) end
 
 	return damage
 end
@@ -35,7 +48,7 @@ end
 function ENT:OnTakeDamage(dmginfo)
 	if self.IsDestroyed then return end
 
-	local damage = getEffectiveDamage(dmginfo)
+	local damage = self:GetEffectiveDamage(dmginfo)
 	if damage <= 0 then return end
 
 	self:TakePhysicsDamage(dmginfo)
@@ -58,7 +71,13 @@ function ENT:Destroy(attacker, inflictor)
 	self:KillCrew(attacker, inflictor)
 
 	util.ScreenShake(pos, 14, 40, 1.5, 2200)
-	util.BlastDamage(self, attacker, pos, AmmoExplosion.Radius, AmmoExplosion.Damage)
+	JPZE100.DealBlast({
+		Center = pos,
+		Radius = AmmoExplosion.Radius,
+		Damage = AmmoExplosion.Damage,
+		Attacker = attacker,
+		Inflictor = self,
+	})
 
 	self:SpawnWreck()
 	self:Remove()

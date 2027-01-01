@@ -21,7 +21,7 @@ function KV128.GetPenetration(shell, distance)
 end
 
 --- Share of full health a piercing hit takes. The bigger the surplus, the worse the damage.
-local function getHealthShare(shell, penetration, resistance)
+function KV128.GetHealthShare(shell, penetration, resistance)
 	local surplus = math.Clamp(penetration / resistance, 1, shell.FullDamageRatio)
 
 	return math.Remap(surplus, 1, shell.FullDamageRatio, Penetration.MinHealthShare, 1)
@@ -49,5 +49,5 @@ function KV128.ResolveHit(target, shell, penetration, normal, direction)
 
 	local health = math.min(target.MaxHealth, Penetration.MaxCountedHealth)
 
-	return result, math.max(shell.Damage, health * getHealthShare(shell, penetration, resistance))
+	return result, math.max(shell.Damage, health * KV128.GetHealthShare(shell, penetration, resistance))
 end

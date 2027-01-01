@@ -76,13 +76,18 @@ end
 
 -- Effect on the tank ------------------------------------------------------------------------------
 
+--- Whether an entity is a simfphys or LVS vehicle or a bomb, rocket or howitzer shell of LVS.
+local function isVehicleWeapon(ent)
+	return ent.lvsProjectile or (JPZE100.FindSimfphysVehicle(ent) or JPZE100.FindLVSVehicle(ent)) ~= nil
+end
+
 --- Whether the damage is an explosion caused by a simfphys or LVS vehicle.
 function JPZE100.IsVehicleBlast(dmginfo)
 	if not isBlast(dmginfo) then return false end
 
 	local inflictor = dmginfo:GetInflictor()
 
-	return IsValid(inflictor) and (JPZE100.FindSimfphysVehicle(inflictor) or JPZE100.FindLVSVehicle(inflictor)) ~= nil
+	return IsValid(inflictor) and isVehicleWeapon(inflictor)
 end
 
 --- Whether the armour of a JPZE100 keeps out a shell of another vehicle.

@@ -85,7 +85,7 @@ function ENT:Impact(tr)
 	local target = JPZE100.GetArmoredTarget(tr.Entity)
 	local isArmorPiercing = shell.CanBounce
 
-	if target and target.IsLVS and isArmorPiercing then
+	if target and target.IsLVS then
 		self:HitLVS(target.Entity, shell, tr)
 	elseif target and target.Profile then
 		local result, amount = self:ResolveHit(target, shell, tr)
@@ -143,13 +143,20 @@ end
 
 -- Damage ------------------------------------------------------------------------------------------
 
---- Damage info credited to the gunner and the tank, or to whatever of them still exists.
-function ENT:CreateDamage(amount, damageType, tr, force)
-	local damage = DamageInfo()
+--- Attacker and inflictor: the gunner and the tank, or whatever of them still exists.
+function ENT:GetDamageSource()
 	local inflictor = IsValid(self.Tank) and self.Tank or self
 
+	return IsValid(self.Gunner) and self.Gunner or inflictor, inflictor
+end
+
+--- Damage info of a hit, credited to the gunner and the tank.
+function ENT:CreateDamage(amount, damageType, tr, force)
+	local damage = DamageInfo()
+	local attacker, inflictor = self:GetDamageSource()
+
+	damage:SetAttacker(attacker)
 	damage:SetInflictor(inflictor)
-	damage:SetAttacker(IsValid(self.Gunner) and self.Gunner or inflictor)
 	damage:SetDamageType(damageType)
 	damage:SetDamage(amount)
 	damage:SetDamagePosition(tr.HitPos)
@@ -174,34 +181,28 @@ end
 
 --- LVS compares the damage force with its own armour plates.
 function ENT:HitLVS(vehicle, shell, tr)
-	local force = self:GetCurrentPenetration(shell, tr) * Config.Penetration.LvsForcePerMm
+	local penetration = self:GetCurrentPenetration(shell, tr)
+	local damage = self:CreateDamage(shell.Damage, DMG_AIRBOAT, tr, penetration * Config.Penetration.LvsForcePerMm)
 
-	vehicle:TakeDamageInfo(self:CreateDamage(shell.Damage, DMG_AIRBOAT, tr, force))
+	JPZE100.DamageLVSVehicle(vehicle, JPZE100.GetLVSPart(tr.Entity, vehicle), shell, penetration, tr, damage)
 end
 
 -- Explosion ---------------------------------------------------------------------------------------
 
---- Helicopters ignore ordinary blasts, so those near the explosion are hurt separately.
-function ENT:BlastHelicopters(shell, tr, center)
-	for _, ent in ipairs(ents.FindInSphere(center, shell.BlastRadius)) do
-		if JPZE100.IsHelicopter(ent) then
-			local point = ent:NearestPoint(center)
-			local falloff = 1 - math.min(point:Distance(center) / shell.BlastRadius, 1)
-			local wall = util.TraceLine({ start = center, endpos = point, mask = MASK_SOLID_BRUSHONLY })
-
-			if not wall.Hit then
-				ent:TakeDamageInfo(self:CreateDamage(shell.BlastDamage * falloff, DMG_AIRBOAT, tr, 0))
-			end
-		end
-	end
-end
-
 --- Ends the flight: area damage if hasBlast is set, scorch mark, shake and the effect on all clients nearby.
 function ENT:Explode(shell, tr, hitArmor, hasBlast)
 	if hasBlast then
-		local center = tr.HitPos + tr.HitNormal * 8
-		util.BlastDamageInfo(self:CreateDamage(shell.BlastDamage, DMG_BLAST, tr, 0), center, shell.BlastRadius)
-		self:BlastHelicopters(shell, tr, center)
+		local attacker, inflictor = self:GetDamageSource()
+
+		JPZE100.DealBlast({
+			Center = tr.HitPos + tr.HitNormal * 8,
+			Radius = shell.BlastRadius,
+			Damage = shell.BlastDamage,
+			Attacker = attacker,
+			Inflictor = inflictor,
+			Hit = tr,
+			Direction = self:GetFlightDirection(),
+		})
 	end
 
 	util.Decal("Scorch", tr.HitPos + tr.HitNormal, tr.HitPos - tr.HitNormal)

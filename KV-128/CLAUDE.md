@@ -1,6 +1,6 @@
 # KV-128: KV-1 tank with a 128 mm gun, a Garry's Mod addon
 
-Project documentation and context for Claude. As of 2026-12-31.
+Project documentation and context for Claude. As of 2027-01-01.
 
 ## Goal and status
 
@@ -39,7 +39,7 @@ A fictional tank: a KV-1 with a long 128 mm barrel modelled on the German 12.8 c
 
 The user had the old `KV-1 Tank (...).blend` copies deleted. The version with separate, editable materials also went to the Recycle Bin, so changing the shades means editing the PNGs or recreating the materials.
 
-The addon is on the Steam Workshop (3866111558, published by the user on 2026-12-29), and the game loads it from there. The Workshop copy of 2026-12-30 (18:14) has the level change fix and the NPC targeting, but not the ramming; `addon/` and `kv128.gma` have it. The former `release/kv128/` was only a copy of `addon/` and was deleted with the user's consent. The junction `GarrysMod\garrysmod\addons\kv128` → `addon\` no longer exists, so changes in the project reach the game only through a Workshop update or a new junction. Removing a junction does not remove the project, as long as only the junction itself is removed.
+The addon is on the Steam Workshop (3866111558, published by the user on 2026-12-29), and the game loads it from there. The Workshop copy of 2026-12-31 (17:55) has everything up to the ramming, but not the LVS fixes of 2027-01-01; `addon/` and `kv128.gma` have them. The former `release/kv128/` was only a copy of `addon/` and was deleted with the user's consent. The junction `GarrysMod\garrysmod\addons\kv128` → `addon\` no longer exists, so changes in the project reach the game only through a Workshop update or a new junction. Removing a junction does not remove the project, as long as only the junction itself is removed.
 
 ## Building
 
@@ -87,6 +87,7 @@ Everything shared is in the global `KV128` table. Names of classes, hooks, sound
 | `kv128/sv_vehicle_data.lua` | **Tables of armour and guns of simfphys vehicles (mm)**; a new tank is added here |
 | `kv128/sv_armor.lua` | Recognising the vehicle and the plate that was hit |
 | `kv128/sv_penetration.lua` | Penetration, ricochet, amount of damage |
+| `kv128/sv_lvs.lua` | Damage of our shells and explosions to LVS vehicles |
 | `kv128/sv_incoming.lua` | simfphys and LVS shells hitting the KV-128 |
 | `kv128/sv_push.lua` | Moves people out of solid parts; used by the cage and by ramming |
 | `kv128/sv_cage.lua` | Adds the cage to the tank and the wreck |
@@ -167,11 +168,24 @@ Rebuilt at the user's request on 2026-12-29: they should be spectacular, close t
 - **Penetration** with a margin of at least 1.5 times (`FullDamageRatio`, APDS 1.6) destroys the target with one shot, e.g. an IS-2 from the front (the user's wish). A smaller margin takes 35–100% of full health, no less than 1500 (APDS 1200). **APHE or APDS that does not penetrate** deals no damage. HE then only acts through its blast.
 - **simfphys** has no armour thickness. `sv_armor.lua` recognises the tank by its name in the vehicle list. The thicknesses already include the slope of the plates, so for the sides only the horizontal angle counts. An unknown vehicle with `IsArmored` gets the armour of a medium tank (from 7000 health) or a light one. A new tank is one line in `KV128.ArmorProfiles` (`sv_vehicle_data.lua`); the order matters.
 - Damage for simfphys is `DMG_DIRECT`, because `DMG_BLAST` is multiplied by 10 there. The shell skips simfphys wheels, because the tanks drive on invisible ones.
-- **LVS** checks its own plates. It gets `DMG_AIRBOAT` with a force of 100 per 1 mm; the scale comes from their Pak 40 (14500).
+- **LVS** checks its own plates, for HE too. It gets `DMG_AIRBOAT` with a force of 100 per 1 mm; the scale comes from their Pak 40 (14500). Details in "LVS vehicles" below.
 - **The Hunter Chopper** (`npc_helicopter`) only accepts `DMG_AIRBOAT` and ignores ordinary explosions. We treat it as an unarmoured vehicle: every 128 mm shell shoots it down with one hit, and a close explosion hurts it separately (`BlastHelicopters`). The machine guns do nothing to it, as in HL2.
 - A target without armour (`NO_ARMOR`) does not stop a shell at any angle. Previously HE hitting at a sharp angle was "stopped" by sheet metal.
 - **The Gunship and the Strider** also die from one direct hit by any 128 mm shell (the user's wish). The engine takes a fixed portion of their health whatever the force, so `ENT:DamageTarget` leaves 1 health point and finishes them off with a normal hit, which gives a normal death and a credited kill. The Strider only counts explosions with `SetMaxDamage` set. A nearby explosion works as before. The Dropship is indestructible and is to stay that way.
 - The KV-128 follows the same rules: front 85, side 75, rear 70, top 35 mm.
+
+### LVS vehicles
+
+Fixed 2027-01-01, after the first test with the real LVS. Its own plates and angles still decide whether a shell gets through; `sv_lvs.lua` and `ENT:HitLVS` correct what happens next:
+
+- **One hit with a surplus destroys the vehicle**, as everywhere else. A pierced LVS plate swallows damage in proportion to its own health, so a Tiger used to need four hits. The missing part is added as `DMG_BURN` without force, the only damage LVS does not hold against the plates again. There is no minimum of 1500 or 1200 here, because LVS tanks only have about 1000 to 4000 health. Without a pierced plate a hit takes full health.
+- **Separate parts** (wheels, tracks, turret collision) are not parented to the vehicle, so `findVehicle` also follows `GetBase()`. They get the hit themselves, because LVS passes it on and breaks tyres and turrets this way. A shell that only tears through a track with no hull behind it does next to nothing.
+- **Explosions count once per vehicle** (`KV128.BlastDamage`, also used when our tank blows up). The engine hurts every part separately and each passes it on, so an HE shell landing next to a Tiger killed it. The parts are made invulnerable (`m_takedamage`) for the moment of the explosion. Everything that is not LVS is hurt exactly as before.
+- **HE** no longer ignores the armour on a direct hit: it pierces 10 mm, otherwise only its explosion counts (about 10 to 30% of a tank).
+- Howitzer shells, rockets and bombs of LVS are entities of their own (`lvsProjectile`). Their explosions used to take full damage from the KV-128 and now follow the 25% rule.
+- The sloped front plate of some tanks bounces our shells off, e.g. the LVS IS-2 (120 mm at about 74 degrees) and Tiger (100 mm at about 79 degrees). Their turrets and the other plates are pierced.
+- The AI of LVS only attacks a player whose LVS team is set and different from its own. The team is 0 until the player has sat in an LVS vehicle (`lvs_default_teams`).
+- Ramming an LVS vehicle pushes it, but deals no damage.
 
 ### KV-128 armour against simfphys and LVS
 
@@ -182,7 +196,7 @@ Rules approved by the user on 2026-12-29:
 - Unchanged: 128 mm shells, RPG, grenades and hand weapons.
 - **simfphys** only provides the damage, so we recognise the gun by the vehicle name (`KV128.VehicleGuns`), and unknown ones and secondary weapons by the damage (`PENETRATION_BY_DAMAGE`). Distance does not count. A shell whose blast is greater than its damage is treated as HE (10 mm).
 - The millimetres in `KV128.VehicleGuns` come from wwiitanks.co.uk (100 m, vertical plate). The F-34 was calculated from Wikipedia data, the 122 and 152 mm howitzers with the de Marre formula, and the 8.8 cm KwK 43 and post-war tanks are estimates.
-- **LVS** gives the penetration as the force of the shell (100 = 1 mm) and reduces it with distance itself.
+- **LVS** gives the penetration as the force of the shell (100 = 1 mm) and reduces it with distance itself. Its main guns take 500 to 4500 damage per hit, so the heaviest howitzers (200 mm of penetration, 4500 damage) destroy the KV-128 with one shot.
 - The check is in `ENT:OnTraceAttack`, because only there is the hit plate known. The engine also passes explosions through it, so `GetIncomingPenetration` skips them.
 
 ### Controls
@@ -259,13 +273,15 @@ All sounds are recordings from Freesound under the **Creative Commons 0** licenc
 
 ## Testing
 
-There are no permanent tests in the project. Last checked on 2026-12-28, separately in a clean game and with the user's Workshop addons (including simfphys): no errors from this addon. LVS was not installed. The checks used a script in a separate, temporary addon that controlled a real player on `gm_flatgrass` and took screenshots (`gmod.exe -windowed -condebug +maxplayers 2 +map gm_flatgrass`, clean with `-noworkshop`).
+There are no permanent tests in the project. Last checked on 2026-12-28, separately in a clean game and with the user's Workshop addons (including simfphys): no errors from this addon. The checks used a script in a separate, temporary addon that controlled a real player on `gm_flatgrass` and took screenshots (`gmod.exe -windowed -condebug +maxplayers 2 +map gm_flatgrass`, clean with `-noworkshop`).
 
-Penetration was checked on 2026-12-29 by firing at all of the user's armoured simfphys vehicles (front and side, without the ISU-152 and the RP variants). LVS was only checked with a stand-in that confirms the type and force of the damage. The ISU-152 from "Soviet tank pack part 5" floods the console with `net.Start` errors by itself.
+Penetration was checked on 2026-12-29 by firing at all of the user's armoured simfphys vehicles (front and side, without the ISU-152 and the RP variants). The ISU-152 from "Soviet tank pack part 5" floods the console with `net.Start` errors by itself.
 
-APDS and the English HUD were checked on 2026-12-29 in a game set to Polish, the firing also on simfphys vehicles. The APDS shell was not checked with LVS.
+APDS and the English HUD were checked on 2026-12-29 in a game set to Polish, the firing also on simfphys vehicles.
 
-The armour against foreign shells was checked on 2026-12-29: in a game with the Workshop, 23 simfphys vehicles (their shells with real damage, front, side, rear, top and oblique angles) and one shot fired by the Tiger itself. LVS was checked with a stand-in using the forces from the LVS code. The ISU-152 hangs such a test with `net.Start` errors. simfphys tanks only fire after the turret is unlocked with the Alt key.
+The armour against foreign shells was checked on 2026-12-29: in a game with the Workshop, 23 simfphys vehicles (their shells with real damage, front, side, rear, top and oblique angles) and one shot fired by the Tiger itself. The ISU-152 hangs such a test with `net.Start` errors. simfphys tanks only fire after the turret is unlocked with the Alt key.
+
+LVS was checked on 2027-01-01 with the framework and the six vehicle packs the user has (158 vehicles, without the RP variants): all of them under fire from the front, side and rear, at the turret, at a separate part, with all three shells and an HE shell landing nearby; their guns against three sides of the KV-128; rockets and bombs of 500 to 50000 damage. Then a player with real keys: shooting a Tiger, IS-2 and Sherman, ramming, changing between an LVS tank and the KV-128 (HUD and camera correct), an attack by the AI of a Tiger and a Sherman, in a clean game and with the whole Workshop. Our explosion hurt NPCs, a player and a crate as much as the old one. Not checked: LVS helicopters, walkers and starfighters with shields, and multiplayer with other people. For a test without the Workshop unpack the `.gma` files and link them into `addons`, because with `-noworkshop` the game does not load `.gma` files. Remove the debris (`prop_physics`) of destroyed vehicles between shots, or it catches the next shell.
 
 The helicopter, the Gunship and the Strider were checked on 2026-12-29 in a clean game and with the Workshop: three shell types, HE and APDS from five directions, a nearby explosion.
 

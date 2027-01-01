@@ -1,6 +1,6 @@
 # JPZE100, a Garry's Mod addon: Jagdpanzer E 100 with a 17 cm gun
 
-Project documentation and context for Claude. As of 2027-01-01.
+Project documentation and context for Claude. As of 2027-01-02.
 
 ## Origin and names
 
@@ -49,7 +49,7 @@ The Jagdpanzer E 100, a German tank destroyer that only existed as an idea, with
 | `jpze100.gma` | `addon/` packed for the Workshop. Not updated by itself: after a change run `gmad.exe create -folder addon -out jpze100.gma` (`gmad.exe` is in `GarrysMod\bin`) |
 | `description.txt` | Steam Workshop description in Steam's BBCode, at most 8000 characters. Not part of the addon. Keep it in step with controls, shells and tests. Rewritten for the Jagdpanzer on 2027-01-01. It links to the public repository with the code of KV-128 and says so: https://github.com/iggiwPL/vibe-coded-gmod-addons/tree/main/KV-128. The warning at the top (made entirely by AI, vibe coded, with Claude) and the joke below it are the user's wish; here both say that the 3D model is based on a drawing found on the internet. The user does not want to be in the credits. The idea for the addon came from another Steam user, credited with a link to the profile (https://steamcommunity.com/profiles/76561199781088573) at the user's wish; the name shown is the one of 2027-01-01 and can change |
 
-JPZE100 is not on the Steam Workshop. **The Workshop item 3866111558 is KV-128: never update it with `jpze100.gma`.** To try the addon in the game, make a junction `GarrysMod\garrysmod\addons\jpze100` → `addon\` (there is none now). Removing a junction does not remove the project, as long as only the junction itself is removed.
+The user published JPZE100 on the Steam Workshop on 2027-01-01 as item **3868199713**. That version does not have the LVS fixes of 2027-01-02 until the user uploads the new `jpze100.gma`. **The Workshop item 3866111558 is KV-128: never update it with `jpze100.gma`.** To try the addon in the game, make a junction `GarrysMod\garrysmod\addons\jpze100` → `addon\` (there is none now). Removing a junction does not remove the project, as long as only the junction itself is removed.
 
 ## Building
 
@@ -100,6 +100,7 @@ Everything shared is in the global `JPZE100` table. Names of classes, hooks, sou
 | `jpze100/sv_armor.lua` | Recognising the vehicle and the plate that was hit |
 | `jpze100/sv_penetration.lua` | Penetration, ricochet, amount of damage |
 | `jpze100/sv_incoming.lua` | simfphys and LVS shells hitting the JPZE100 |
+| `jpze100/sv_blast.lua` | Explosions of our shells and of a destroyed tank |
 | `jpze100/sv_push.lua` | Moves people out of solid parts; used by ramming |
 | `jpze100/cl_hud.lua` | HUD: status panel, key hints |
 | `jpze100/cl_hud_reticle.lua` | Crosshair, gun sight, circle at the point of impact |
@@ -179,7 +180,10 @@ Rebuilt at the user's request on 2026-12-29: they should be spectacular, close t
 - **Penetration** with a margin of at least 1.5 times (`FullDamageRatio`) destroys the target with one shot, e.g. an IS-2 from the front (the user's wish). A smaller margin takes 50–100% of full health, no less than 2500 (`MinHealthShare`; 35% in KV-128, raised for the bigger shell). **APHE that does not penetrate** deals no damage. HE then only acts through its blast.
 - **simfphys** has no armour thickness. `sv_armor.lua` recognises the tank by its name in the vehicle list. The thicknesses already include the slope of the plates, so for the sides only the horizontal angle counts. An unknown vehicle with `IsArmored` gets the armour of a medium tank (from 7000 health) or a light one. A new tank is one line in `JPZE100.ArmorProfiles` (`sv_vehicle_data.lua`); the order matters.
 - Damage for simfphys is `DMG_DIRECT`, because `DMG_BLAST` is multiplied by 10 there. The shell skips simfphys wheels, because the tanks drive on invisible ones.
-- **LVS** checks its own plates. It gets `DMG_AIRBOAT` with a force of 100 per 1 mm; the scale comes from their Pak 40 (14500).
+- **LVS** checks its own plates. It gets `DMG_AIRBOAT` with a force of 100 per 1 mm, APHE and HE alike. The scale was confirmed in their code and by comparing with their own bullets.
+  - The turret, tracks and wheels of LVS are separate entities without a parent. They know the vehicle through `GetBase()` (`findVehicle` in `sv_armor.lua`). The part that was hit must get the damage, it passes it on to the hull (`JPZE100.GetLVSPart`).
+  - Each of these parts also passes blasts on, so one explosion counted up to 8 times (fixed 2027-01-02). `JPZE100.DealBlast` adds `DMG_SONIC` to the area damage when LVS is near, because LVS ignores it, and then hurts each vehicle once.
+  - **The rule "1.5 times the plate destroys with one shot" holds for LVS too** (the user's wish, 2027-01-02). LVS still finds the plate and decides whether it is pierced, but then it scales the damage down by the health of the plate. `JPZE100.DamageLVSVehicle` (`sv_penetration.lua`) therefore replaces `TakeTransmittedDamage` of the plates of this vehicle for the moment of one hit and raises the damage to our share of health. Our gun is thus stronger than an LVS gun of the same force. Unchanged: hits without a plate, hits on a track that do not reach the hull (LVS gives them 5%), and HE that does not pierce.
 - **The Hunter Chopper** (`npc_helicopter`) only accepts `DMG_AIRBOAT` and ignores ordinary explosions. We treat it as an unarmoured vehicle: every 170 mm shell shoots it down with one hit, and a close explosion hurts it separately (`BlastHelicopters`). The machine gun does nothing to it, as in HL2.
 - A target without armour (`NO_ARMOR`) does not stop a shell at any angle. Previously HE hitting at a sharp angle was "stopped" by sheet metal.
 - **The Gunship and the Strider** also die from one direct hit by any 170 mm shell (the user's wish). The engine takes a fixed portion of their health whatever the force, so `ENT:DamageTarget` leaves 1 health point and finishes them off with a normal hit, which gives a normal death and a credited kill. The Strider only counts explosions with `SetMaxDamage` set. A nearby explosion works as before. The Dropship is indestructible and is to stay that way.
@@ -201,7 +205,8 @@ Rules approved by the user on 2026-12-29:
 
 - A shell penetrates when it has more mm than plate / cos of the angle. Above 70° it always bounces off. Without penetration there is no damage, after penetration it takes as much as it has in its own addon.
 - A simfphys or LVS vehicle explosion below 600 damage does nothing, a stronger one takes 25% (`VehicleBlastThreshold`, `VehicleBlastShare`).
-- Unchanged: 170 mm shells, RPG, grenades and hand weapons.
+- Howitzers, mortars, bombs and rockets of LVS are entities of their own (`lvsProjectile`) and count as vehicle explosions too. LVS deals one explosion twice in the same tick, as a blast and as fragments; only the stronger counts (`ENT:GetVehicleBlastDamage`).
+- Unchanged: 170 mm shells, RPG, grenades and hand weapons. Fire of LVS flamethrowers is not a shell and does its full, small damage.
 - **simfphys** only provides the damage, so we recognise the gun by the vehicle name (`JPZE100.VehicleGuns`), and unknown ones and secondary weapons by the damage (`PENETRATION_BY_DAMAGE`). Distance does not count. A shell whose blast is greater than its damage is treated as HE (10 mm).
 - The millimetres in `JPZE100.VehicleGuns` come from wwiitanks.co.uk (100 m, vertical plate). The F-34 was calculated from Wikipedia data, the 122 and 152 mm howitzers with the de Marre formula, and the 8.8 cm KwK 43 and post-war tanks are estimates.
 - **LVS** gives the penetration as the force of the shell (100 = 1 mm) and reduces it with distance itself.
@@ -288,11 +293,17 @@ All sounds are recordings from Freesound under the **Creative Commons 0** licenc
 - Working: the Vehicles tab, undo, copy, removing the tank with the player inside, entering, leaving, both seats, gun limits, both shells, machine gun, HUD, headlight, smoke, wreck, ramming, soldiers attacking the crew, the gun after a pause, muzzles matching the model within 0.02 units.
 - Measured: level at rest, 23 km/h after 5 s, 57° of turning in 3 s standing, slopes of 20, 25, 30 and 35° climbed and held without creeping, steps of 14 units crossed, a fall from the start building survived.
 - One side hit by the APHE destroys another JPZE100. From the front it destroyed the OT-34, IS-2 and ZIS-30 of simfphys with one shot, badly damaged the Sturmtiger and did nothing to the T-72.
-- **Not repeated with the new model:** level changes, more than one person in the crew, simfphys tanks firing their own guns at the new armour, LVS, aircraft and Strider, other resolutions of the HUD. That code is the one of KV-128 apart from the numbers.
+- **Not repeated with the new model:** level changes, more than one person in the crew, simfphys tanks firing their own guns at the new armour, Gunship and Strider, other resolutions of the HUD. That code is the one of KV-128 apart from the numbers.
 - Damage, measured on the same day with the Workshop, one shot from 1400 units at the front: the APHE destroys the OT-34, IS-2, Panther and Pz III, leaves the Sturmtiger with 1% and another JPZE100 with 9% (superstructure), and does nothing to the T-72. The HE takes 1400-1500 from tanks it does not pierce and about 90% from the Pz III. On open ground it kills a soldier up to about 540 units away. The rule of simfphys that multiplies explosions by 10 did not show in these hits.
 - Armour zones, measured on the same day with the Workshop: 17 points on the tank each gave the thickness of the table, and our APHE fired at them did what is described in "Armour penetration". Hits with the penetration of the Tiger E, OT-34-85, IS-2 and T-72 at three heights of the front and the side followed the table in all 24 cases (sent as bullets by the simfphys vehicle, not fired from its gun).
 - Adapted effects, on slow-motion screenshots on the same day, clean and with the Workshop: shot, ricochet, HE on the ground, explosion, wreck, damage smoke; track dust and exhaust only clean. Drawing a whole frame took at most 1 ms more than without effects. Not looked at: the view through the gun sight right after a shot. An unmanned tank in a test only drives if `WakePhysics` is called, and its dust is not drawn farther than 6000 units from the player.
-- **An installed copy hides the project:** of two folders in `addons` with the same files the game uses the first in the alphabet. gmpublisher unpacks `jpze100.gma` into `addons\fictional_jagdpanzer_e_100_17_cm_1000`, and it stays old after a change. In tests, name the junction so that it comes first (`aaa_jpze100`) and check a changed value from inside the game.
+- **LVS, with the real addons, on 2027-01-02** (framework 2912816023 version 354, 30 vehicles of six packs, `gm_flatgrass`, single test sessions with one player):
+  - Their guns follow the armour table. From the front only the IS-2, IS-3, both Tiger II, E 100 and Mausekönig pierce the superstructure. No gun shell destroys the tank with one hit (at most 3500 of 6000), the Sturmtiger mortar does. An HE shell takes about 190-250, ML-20 1235, Wespe 500.
+  - Before the 1.5 rule was added, our APHE did the same to hull, turret, tracks and wheels as an LVS bullet of 328 mm and 2500 damage; 4 of 113 points differed, at the edge of two parts or after earlier hits had moved the target.
+  - With the rule: one APHE from the front destroys the Tiger, IS-2, IS-3, KV-1, ISU-152, Churchill, Panther, Pz IV and TOG II, and through the side also the Tiger II, E 100 and Mausekönig. The Tiger II loses about 80% from the front, the E 100 55% through the hull. The turret fronts of the E 100, Mausekönig and Sturmtiger hold. Checked again with the Workshop and in a clean game.
+  - Also working: firing from the seat, LVS AI attacking, flamethrower (about 600 health in 10 s), crew unharmed, changing between our tank and an LVS Tiger, destruction. The HE blast on soldiers, Hunter Chopper, simfphys and JPZE100 was checked with and without LVS, also in a clean game.
+  - Not checked: a mine, LVS helicopters, multiplayer, and the B-4 howitzer (its shell never hit in the test).
+- **An installed copy hides the project:** of two folders in `addons` with the same files the game uses the first in the alphabet. gmpublisher unpacks `jpze100.gma` into `addons\fictional_jagdpanzer_e_100_17_cm_1000`, and it stays old after a change (gone since the addon is on the Workshop, which is a copy of its own). In tests, name the junction so that it comes first (`aaa_jpze100`) and check a changed value from inside the game.
 - After the run with the Workshop only the floor of the collision model and blank lines in the config were changed; the clean physics test was repeated.
 - Such tests: `gmod.exe` only starts `gmod_win64.exe` and ends, so look for the game by its command line. Do not change Lua files while the game runs, it loads them again. The spawn point can be on the roof of the start building, so the tank may drive off the edge.
 
@@ -385,6 +396,7 @@ Checked on 2027-01-01: the drawing laid over the front, rear and side renders, c
 ## Known limitations
 
 - The hatches do not move in the game.
+- Vehicles with locked wheels stop the tank after a few metres, both LVS and simfphys (measured 2027-01-02): the tracks push with a limited force, and a small car standing across can wedge under the nose. Vehicles that roll are pushed along at full speed.
 - At −4° the machine gun touches a part of the roof at about 150°.
 - On steep ground edges the lower front of the track dips into the ground, because the collision leaves room there (`APPROACH_ANGLE`).
 - The shell hits the collision of the model. On some vehicles (T-55 DShK, M-30, ZIS-2, TACAM T-60) it is lower than the visible model, so a shot at the turret or gun shield may pass through.

@@ -15,7 +15,7 @@
 		2. The shell flies along JPZE100.GetShellPosition, which the clients use to draw it.
 		3. On a hit sv_armor.lua finds the plate and sv_penetration.lua decides between
 		   "pierced", "bounced" and "stopped".
-		4. The shell deals the damage and tells the clients to show the impact.
+		4. The shell deals the damage and tells the clients to show the impact. Explosions are in sv_blast.lua.
 ]]
 JPZE100 = JPZE100 or {}
 
@@ -23,7 +23,7 @@ local ROOT = "jpze100/"
 
 -- Order matters: later files use what earlier ones define.
 local SHARED_FILES = { "sh_geometry", "sh_config", "sh_sounds", "sh_crew", "sh_kinematics", "sh_ballistics", "sh_spawning" }
-local SERVER_FILES = { "sv_crew", "sv_vehicle_data", "sv_armor", "sv_penetration", "sv_incoming", "sv_push" }
+local SERVER_FILES = { "sv_crew", "sv_vehicle_data", "sv_armor", "sv_penetration", "sv_incoming", "sv_blast", "sv_push" }
 local CLIENT_FILES = { "cl_particles", "cl_blasts", "cl_tracers", "cl_input", "cl_camera", "cl_hud_style", "cl_hud_reticle", "cl_hud", "cl_tracks" }
 
 --- Calls back with the path of every named module, in the order of the list.

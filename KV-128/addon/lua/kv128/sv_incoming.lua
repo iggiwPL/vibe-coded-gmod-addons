@@ -81,8 +81,12 @@ function KV128.IsVehicleBlast(dmginfo)
 	if not isBlast(dmginfo) then return false end
 
 	local inflictor = dmginfo:GetInflictor()
+	if not IsValid(inflictor) then return false end
 
-	return IsValid(inflictor) and (KV128.FindSimfphysVehicle(inflictor) or KV128.FindLVSVehicle(inflictor)) ~= nil
+	-- Howitzer shells, rockets and bombs of LVS are entities of their own and explode in their own name.
+	if inflictor.lvsProjectile then return true end
+
+	return (KV128.FindSimfphysVehicle(inflictor) or KV128.FindLVSVehicle(inflictor)) ~= nil
 end
 
 --- Whether the armour of a KV-128 keeps out a shell of another vehicle.

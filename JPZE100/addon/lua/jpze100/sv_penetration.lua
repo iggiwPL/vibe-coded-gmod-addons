@@ -2,6 +2,8 @@
 
 local Penetration = JPZE100.Config.Penetration
 local UNITS_PER_METER = 39.37
+local LVS_PLATE_CLASS = "lvs_armor"
+local MIN_COSINE = 0.05 -- keeps the resistance of a grazed plate finite
 
 --- Thickness in mm a shell pierces straight on after flying the given number of units.
 function JPZE100.GetPenetration(shell, distance)
@@ -50,4 +52,40 @@ function JPZE100.ResolveHit(target, shell, penetration, tr, direction)
 	local health = math.min(target.MaxHealth, Penetration.MaxCountedHealth)
 
 	return result, math.max(shell.Damage, health * getHealthShare(shell, penetration, resistance))
+end
+
+--- Deals a hit of a 170 mm shell to an LVS vehicle, or to the part of it that was struck.
+--[[ LVS finds the plate itself and decides whether the shell pierces it. Then it scales the damage down by the
+	health of the plate, so a big surplus would be worth nothing. That is why each plate of the vehicle raises the
+	damage of this one hit to the share of health a simfphys vehicle would lose.
+]]
+function JPZE100.DamageLVSVehicle(vehicle, part, shell, penetration, tr, damage)
+	local cosine = math.max(math.abs(tr.HitNormal:Dot(damage:GetDamageForce():GetNormalized())), MIN_COSINE)
+	local originals = {}
+
+	for _, plate in ipairs(ents.FindByClass(LVS_PLATE_CLASS)) do
+		if plate:GetBase() ~= vehicle then continue end
+
+		local takeDamage = plate.TakeTransmittedDamage
+		originals[plate] = takeDamage
+
+		plate.TakeTransmittedDamage = function(self, dmginfo)
+			local pierced = takeDamage(self, dmginfo)
+			if not pierced then return pierced end
+
+			local resistance = self:GetIgnoreForce() / Penetration.LvsForcePerMm / cosine
+			local health = vehicle:GetMaxHP()
+			-- Undoes the scaling that follows. The extra point makes up for rounding, which would leave a sliver of health.
+			local wanted = (health * getHealthShare(shell, penetration, resistance) + 1) * (health + self:GetMaxHP()) / health
+			dmginfo:SetDamage(math.max(dmginfo:GetDamage(), wanted))
+
+			return pierced
+		end
+	end
+
+	part:TakeDamageInfo(damage)
+
+	for plate, takeDamage in pairs(originals) do
+		if IsValid(plate) then plate.TakeTransmittedDamage = takeDamage end
+	end
 end

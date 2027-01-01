@@ -85,7 +85,7 @@ function ENT:Impact(tr)
 	local target = KV128.GetArmoredTarget(tr.Entity)
 	local isArmorPiercing = shell.CanBounce
 
-	if target and target.IsLVS and isArmorPiercing then
+	if target and target.IsLVS then
 		self:HitLVS(target.Entity, shell, tr)
 	elseif target and target.Profile then
 		local result, amount = self:ResolveHit(target, shell, tr)
@@ -172,11 +172,25 @@ function ENT:DamageTarget(target, damage)
 	ent:TakeDamageInfo(damage)
 end
 
---- LVS compares the damage force with its own armour plates.
+--- LVS compares the damage force with its own armour plates. What they swallow of a piercing hit is added afterwards.
 function ENT:HitLVS(vehicle, shell, tr)
-	local force = self:GetCurrentPenetration(shell, tr) * Config.Penetration.LvsForcePerMm
+	local penetration = self:GetCurrentPenetration(shell, tr)
+	local direction = self:GetFlightDirection()
+	local plates, health = KV128.GetLVSPlates(vehicle), vehicle:GetHP()
 
-	vehicle:TakeDamageInfo(self:CreateDamage(shell.Damage, DMG_AIRBOAT, tr, force))
+	-- Wheels, tracks and turrets pass the damage on and break on their own.
+	local receiver = isfunction(tr.Entity.GetBase) and tr.Entity or vehicle
+	receiver:TakeDamageInfo(self:CreateDamage(shell.Damage, DMG_AIRBOAT, tr, penetration * Config.Penetration.LvsForcePerMm))
+
+	if not IsValid(vehicle) or vehicle:IsDestroyed() then return end
+
+	local lost = health - vehicle:GetHP()
+	if lost <= 0 then return end
+
+	local share = KV128.GetLVSHealthShare(vehicle, plates, shell, penetration, tr, direction)
+	local missing = vehicle:GetMaxHP() * share - lost
+	-- Fire inside the vehicle is the one damage that LVS does not hold against the plates again.
+	if missing > 0 then vehicle:TakeDamageInfo(self:CreateDamage(missing, DMG_BURN, tr, 0)) end
 end
 
 -- Explosion ---------------------------------------------------------------------------------------
@@ -200,7 +214,8 @@ end
 function ENT:Explode(shell, tr, hitArmor, hasBlast)
 	if hasBlast then
 		local center = tr.HitPos + tr.HitNormal * 8
-		util.BlastDamageInfo(self:CreateDamage(shell.BlastDamage, DMG_BLAST, tr, 0), center, shell.BlastRadius)
+		local inflictor = IsValid(self.Tank) and self.Tank or self
+		KV128.BlastDamage(inflictor, IsValid(self.Gunner) and self.Gunner or inflictor, center, shell.BlastRadius, shell.BlastDamage)
 		self:BlastHelicopters(shell, tr, center)
 	end
 

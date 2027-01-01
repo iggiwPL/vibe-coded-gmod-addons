@@ -62,6 +62,7 @@ function ENT:ResetState()
 	self.NextShot = {}
 	self.NextRam = {}
 	self.ReloadSoundPlayed = nil
+	self.LastBlast = nil
 
 	self:SetEngineOn(false)
 	self:SetThrottle(0)

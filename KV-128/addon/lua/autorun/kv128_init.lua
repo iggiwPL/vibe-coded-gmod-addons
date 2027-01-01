@@ -23,7 +23,7 @@ local ROOT = "kv128/"
 
 -- Order matters: later files use what earlier ones define.
 local SHARED_FILES = { "sh_geometry", "sh_config", "sh_sounds", "sh_crew", "sh_kinematics", "sh_ballistics", "sh_spawning" }
-local SERVER_FILES = { "sv_crew", "sv_vehicle_data", "sv_armor", "sv_penetration", "sv_incoming", "sv_push", "sv_cage" }
+local SERVER_FILES = { "sv_crew", "sv_vehicle_data", "sv_armor", "sv_penetration", "sv_lvs", "sv_incoming", "sv_push", "sv_cage" }
 local CLIENT_FILES = { "cl_particles", "cl_blasts", "cl_tracers", "cl_input", "cl_camera", "cl_hud_style", "cl_hud_reticle", "cl_hud", "cl_tracks" }
 
 --- Calls back with the path of every named module, in the order of the list.

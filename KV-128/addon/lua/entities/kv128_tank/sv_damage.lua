@@ -57,7 +57,7 @@ function ENT:Destroy(attacker, inflictor)
 	self:KillCrew(attacker, inflictor)
 
 	util.ScreenShake(pos, 14, 40, 1.5, 2200)
-	util.BlastDamage(self, attacker, pos, 320, 180)
+	KV128.BlastDamage(self, attacker, pos, 320, 180)
 
 	self:SpawnWreck()
 	self:Remove()
