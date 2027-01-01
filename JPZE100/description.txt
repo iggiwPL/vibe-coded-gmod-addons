@@ -1,0 +1,83 @@
+[b]WARNING: This addon was made entirely by AI and is vibe coded.[/b] It was made with Claude (by Anthropic), which wrote the code and also made the 3D model, based on a drawing found on the internet. Expect that some bugs may have slipped through.
+
+[i]Why AI? My artistic skills ran out of ammo before the first shot, so even the drawing comes from the internet. I could have learned Lua too, but I looked at it, it looked at me, and we agreed to stay strangers.[/i]
+
+[h1]Jagdpanzer E 100 with a 17 cm gun[/h1]
+
+What if the heaviest German tank destroyer of the war had left the drawing board? In 1944 a 15 or 17 cm gun on the chassis of the E 100 was only discussed. It was never built, and nobody knows what it would have looked like, but now you can drive it in Garry's Mod.
+
+This addon was made at the suggestion of [url=https://steamcommunity.com/profiles/76561199781088573]Удачи во всём[/url]. Thank you for the idea!
+
+[b]No other addons needed.[/b] It does not use simfphys, LVS or any other vehicle base. Just subscribe and spawn it.
+
+[h1]Features[/h1]
+[list]
+[*]Drivable Jagdpanzer E 100 with a 170 mm gun, side skirts and sixteen sprung road wheels
+[*]Crew of two: driver and gunner, commander with an MG 42 in a small turret on the roof
+[*]No turret for the main gun: it moves 5 degrees to each side, for the rest you turn the whole vehicle
+[*]Two shell types with their own speed, damage and penetration
+[*]Armour penetration in millimetres, with impact angles and ricochets
+[*]Own armour differs from plate to plate, so it matters where a shell hits
+[*]Ramming: run over NPCs, the faster you drive, the harder you hit
+[*]Enemy NPCs notice the crew and attack the tank
+[*]Animated gun, recoil, wheels, suspension and tracks
+[*]Muzzle blast, smoke, tracers, sparks, and a burning wreck with exploding ammunition
+[*]Own HUD, gun sight and headlight
+[*]Works with undo and the duplicator
+[/list]
+
+[h1]Where to find it[/h1]
+Spawn menu (Q) > Vehicles > iggiwPL's Fictional Tanks
+
+[h1]Controls[/h1]
+[table]
+[tr][th]Key[/th][th]Action[/th][/tr]
+[tr][td]E[/td][td]Enter / leave[/td][/tr]
+[tr][td]W A S D[/td][td]Drive; A and D also turn the gun onto the target[/td][/tr]
+[tr][td]Space[/td][td]Brake[/td][/tr]
+[tr][td]Left mouse button[/td][td]170 mm gun, or the machine gun of your seat[/td][/tr]
+[tr][td]R[/td][td]Change shell (driver)[/td][/tr]
+[tr][td]Shift[/td][td]Gun sight[/td][/tr]
+[tr][td]Mouse wheel[/td][td]Camera distance[/td][/tr]
+[tr][td]Alt[/td][td]Look around without moving the guns[/td][/tr]
+[tr][td]F[/td][td]Headlight (driver)[/td][/tr]
+[tr][td]1 2[/td][td]Change seat[/td][/tr]
+[/table]
+
+[h1]Shells[/h1]
+[list]
+[*][b]Pzgr. 43 (APHE)[/b] - pierces 328 mm of armour at 100 m and explodes. The best choice against most tanks.
+[*][b]K.Gr. 39 (HE)[/b] - a huge explosion for infantry, groups and light vehicles. It hurts tanks too, but pierces only thin armour.
+[/list]
+A shell that pierces the armour with enough to spare destroys the target in one hit. One direct hit with any 170 mm shell also brings down a Hunter Chopper, a Gunship or a Strider.
+
+[h1]Fighting other tanks[/h1]
+[list]
+[*][b]simfphys:[/b] many tanks are recognised by name and get realistic armour. Their shells can bounce off this tank too, so angle your hull.
+[*][b]LVS:[/b] damage in both directions is supported, but it has not been tested with LVS itself yet. Please report any problems.
+[/list]
+
+[h1]Good to know[/h1]
+[list]
+[*]The gun takes 12 seconds to reload, also after changing the shell.
+[*]It weighs over 120 tonnes and reaches 23 km/h. The sloped front plate stops almost everything, but the lower front, the sides and the small turret on the roof are weaker. Keep your front to the enemy.
+[*]Ordinary pistols and rifles do nothing to the tank. Use rockets, grenades or another tank.
+[*]Friendly NPCs can be run over too. Important characters such as Alyx are only pushed aside, and a Strider stops the tank.
+[*]It should survive a level change in the Half-Life 2 campaign, but that has only been tested with my KV-128, which has the same code.
+[*]The crew is safe inside until the tank is destroyed.
+[*]Ammunition is unlimited, and the tank cannot be repaired.
+[*]Tested in single player and on a local multiplayer server. Dedicated servers and a full crew have not been tested yet.
+[/list]
+
+[h1]Credits[/h1]
+[list]
+[*]Idea for the addon: [url=https://steamcommunity.com/profiles/76561199781088573]Удачи во всём[/url]
+[*]Code and 3D model: Claude (Anthropic)
+[*]Sounds: CC0 recordings from freesound.org by YellowJacketStudios, monosfera, cognito perceptu, mpuffenbarger, qubodup, Irolan, Rudmer_Rotteveel, itinerantmonk108, j1987 and TheTechTinkerer
+[*]Metal texture: ambientCG.com (CC0)
+[/list]
+
+[h1]Source code[/h1]
+This addon grew out of my KV-128. The code of that one is available on GitHub: [url=https://github.com/iggiwPL/vibe-coded-gmod-addons/tree/main/KV-128]iggiwPL/vibe-coded-gmod-addons[/url]
+
+Found a bug? Describe it in the comments and paste the error from the console if there is one.

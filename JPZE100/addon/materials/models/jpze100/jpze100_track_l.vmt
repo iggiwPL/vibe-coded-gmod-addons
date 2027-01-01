@@ -1,0 +1,17 @@
+"VertexLitGeneric"
+{
+	"$basetexture" "models/jpze100/jpze100_track"
+	"$bumpmap" "models/jpze100/jpze100_track_normal"
+	"$phong" "1"
+	"$phongexponent" "14"
+	"$phongboost" "1.2"
+	"$phongfresnelranges" "[0.3 0.6 1]"
+
+	"Proxies"
+	{
+		"JPZE100Track"
+		{
+			"side" "l"
+		}
+	}
+}

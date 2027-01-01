@@ -1,0 +1,6 @@
+{
+	"title": "[Fictional] Jagdpanzer E 100 (17 cm)",
+	"type": "vehicle",
+	"tags": ["realism", "fun"],
+	"ignore": ["*.psd", "*.vcproj", "*.svn*"]
+}

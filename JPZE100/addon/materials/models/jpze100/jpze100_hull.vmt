@@ -1,0 +1,9 @@
+"VertexLitGeneric"
+{
+	"$basetexture" "models/jpze100/jpze100_hull"
+	"$bumpmap" "models/jpze100/jpze100_hull_normal"
+	"$phong" "1"
+	"$phongexponent" "14"
+	"$phongboost" "1.2"
+	"$phongfresnelranges" "[0.3 0.6 1]"
+}
